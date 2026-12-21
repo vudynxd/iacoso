@@ -12,7 +12,7 @@ vite-error-overlay {
 
 body {
   margin: 0;
-  background-color: #d5dfeb;
+  background-color: #fce7f3;
   color: #0f172a;
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -255,6 +255,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   html:not(.dark) :is(
     .bg-slate-100,
     .bg-gray-100,
+    .bg-pink-100,
     .bg-\[\#f0f0ec\],
     .bg-\[\#f0f4f9\],
     .bg-\[\#f1f5f9\],
@@ -273,7 +274,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     .bg-\[\#eceae3\],
     .bg-\[\#e4e1d8\]
   ):not([data-keep-light="true"]):not([data-keep-light="true"] *) {
-    background-color: #d5dfeb;
+    background-color: #fce7f3;
   }
 
   html:not(.dark) :is(
