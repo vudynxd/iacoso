@@ -216,7 +216,7 @@ class MainActivity : ComponentActivity() {
             allowFileAccess = true
             useWideViewPort = true
             loadWithOverviewMode = true
-            cacheMode = WebSettings.LOAD_DEFAULT
+            cacheMode = WebSettings.LOAD_NO_CACHE
             mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
             userAgentString = "$userAgentString CottaAndroidApp/1.0"
         }

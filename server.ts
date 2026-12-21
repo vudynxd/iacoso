@@ -2699,6 +2699,64 @@ app.get("/api/history", requireAuth, async (_req: AuthRequest, res) => {
   }
 });
 
+function resolveAndroidApkPath(): string | null {
+  const candidates = [
+    path.resolve(process.cwd(), "public", "cotta-neumaticos.apk"),
+    path.resolve(process.cwd(), "dist", "cotta-neumaticos.apk"),
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+app.get("/api/apk-status", (_req, res) => {
+  const apkPath = resolveAndroidApkPath();
+  if (!apkPath) {
+    return res.json({ available: false });
+  }
+  try {
+    const stat = fs.statSync(apkPath);
+    return res.json({ available: stat.size > 0, sizeBytes: stat.size });
+  } catch {
+    return res.json({ available: false });
+  }
+});
+
+app.head("/cotta-neumaticos.apk", (_req, res) => {
+  const apkPath = resolveAndroidApkPath();
+  if (!apkPath) {
+    return res.status(404).end();
+  }
+  try {
+    const stat = fs.statSync(apkPath);
+    res.set({
+      "Content-Type": "application/vnd.android.package-archive",
+      "Content-Length": String(stat.size),
+      "Content-Disposition": 'attachment; filename="COTTA-Neumaticos.apk"',
+      "Cache-Control": "no-cache",
+    });
+    return res.status(200).end();
+  } catch {
+    return res.status(404).end();
+  }
+});
+
+app.get("/cotta-neumaticos.apk", (_req, res) => {
+  const apkPath = resolveAndroidApkPath();
+  if (!apkPath) {
+    return res.status(404).send("APK not found");
+  }
+  res.set({
+    "Content-Type": "application/vnd.android.package-archive",
+    "Content-Disposition": 'attachment; filename="COTTA-Neumaticos.apk"',
+    "Cache-Control": "no-cache",
+  });
+  return res.sendFile(apkPath);
+});
+
 // Vite middleware setup
 async function startServer() {
   if (process.env.NODE_ENV !== "production") {

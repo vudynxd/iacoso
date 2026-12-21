@@ -1786,7 +1786,11 @@ export default function App() {
     !(activeCategory === 'productos' && selectedTireIds.length > 0);
 
   return (
-    <div className="min-h-[100dvh] h-[100dvh] bg-slate-100 text-slate-900 flex flex-row font-sans overflow-hidden">
+    <div className="min-h-[100dvh] h-[100dvh] bg-slate-100 text-slate-900 flex flex-row font-sans overflow-hidden relative">
+      {/* Test overlay to verify live web updates in APK */}
+      <div className="fixed top-0 left-0 right-0 z-[9999] bg-pink-500 text-white text-[10px] font-bold text-center py-0.5 pointer-events-none opacity-90 shadow-sm">
+        Prueba Live Sync Activa (Rosa)
+      </div>
       {/* 1. Menú Lateral (Sidebar) */}
       <Sidebar
         activeCategory={

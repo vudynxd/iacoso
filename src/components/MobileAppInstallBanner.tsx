@@ -29,14 +29,15 @@ export const MobileAppInstallBanner: React.FC<MobileAppInstallBannerProps> = ({
   const [isPrompting, setIsPrompting] = useState(false);
   const [hasApkFile, setHasApkFile] = useState(false);
 
-  // Check if a compiled Android .apk binary is hosted at /cotta-neumaticos.apk
+  // Check if a compiled Android .apk binary is available on the server
   useEffect(() => {
     let active = true;
-    fetch('/cotta-neumaticos.apk', { method: 'HEAD' })
-      .then((res) => {
-        if (!active) return;
-        const ct = (res.headers.get('content-type') || '').toLowerCase();
-        setHasApkFile(res.ok && !ct.includes('text/html'));
+    fetch('/api/apk-status', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : { available: false }))
+      .then((data) => {
+        if (active) {
+          setHasApkFile(Boolean(data?.available));
+        }
       })
       .catch(() => {
         if (active) setHasApkFile(false);
