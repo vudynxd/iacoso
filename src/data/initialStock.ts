@@ -1,6 +1,7 @@
 import { Tire } from '../types';
+import { normalizeTiresCuotas } from '../utils/formatters';
 
-export const INITIAL_TIRES: Tire[] = [
+const BASE_TIRES: Tire[] = [
   // ================= MICHELIN (5 modelos / medidas) =================
   {
     id: 'mich-1',
@@ -463,3 +464,6 @@ export const INITIAL_TIRES: Tire[] = [
     descripcion: 'Equilibrio perfecto entre suavidad de marcha y durabilidad prolongada'
   }
 ];
+
+export const INITIAL_TIRES: Tire[] = normalizeTiresCuotas(BASE_TIRES);
+

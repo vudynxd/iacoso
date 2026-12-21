@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.CottaNeumaticos" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/cotta_slate_900</item>
+        <item name="android:navigationBarColor">@color/cotta_slate_900</item>
+        <item name="android:windowBackground">@color/cotta_slate_900</item>
+    </style>
+</resources>

@@ -1,0 +1,104 @@
+{
+  "collections": {
+    "catalogs": {
+      "documents": {
+        "default": {
+          "fields": {
+            "tires": "array",
+            "tiresCount": "number",
+            "isChunked": "boolean",
+            "chunkCount": "number",
+            "updatedAt": "timestamp",
+            "updatedBy": "string",
+            "lastRevisionId": "string"
+          }
+        }
+      }
+    },
+    "catalog_chunks": {
+      "documents": {
+        "{chunkId}": {
+          "fields": {
+            "catalogId": "string",
+            "partIndex": "number",
+            "totalParts": "number",
+            "tires": "array"
+          }
+        }
+      }
+    },
+    "catalog_history": {
+      "documents": {
+        "{revisionId}": {
+          "fields": {
+            "id": "string",
+            "timestamp": "string",
+            "dateDisplay": "string",
+            "author": "string",
+            "action": "string",
+            "details": "string",
+            "tiresCount": "number",
+            "tires": "array",
+            "isChunked": "boolean",
+            "chunkCount": "number"
+          }
+        }
+      }
+    },
+    "catalog_history_chunks": {
+      "documents": {
+        "{chunkId}": {
+          "fields": {
+            "revisionId": "string",
+            "partIndex": "number",
+            "totalParts": "number",
+            "tires": "array"
+          }
+        }
+      }
+    },
+    "test": {
+      "documents": {
+        "connection": {
+          "fields": {
+            "ok": "boolean"
+          }
+        }
+      }
+    },
+    "admin_config": {
+      "documents": {
+        "security": {
+          "fields": {
+            "pin": "string",
+            "masterKey": "string",
+            "adminPhone": "string",
+            "initializedAt": "string"
+          }
+        }
+      }
+    },
+    "sales": {
+      "documents": {
+        "{saleId}": {
+          "fields": {
+            "id": "string",
+            "receiptNumber": "string",
+            "createdAt": "string",
+            "dateDisplay": "string",
+            "timeDisplay": "string",
+            "clientName": "string",
+            "branch": "string",
+            "branchName": "string",
+            "items": "array",
+            "totalUnits": "number",
+            "totalAmount": "number",
+            "paymentDetails": "map",
+            "operatorUsername": "string",
+            "status": "string"
+          }
+        }
+      }
+    }
+  }
+}

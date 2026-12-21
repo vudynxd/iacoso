@@ -6,6 +6,7 @@
  */
 
 import { Tire } from '../types';
+import { parseTireDimension } from './dimensionUtils';
 
 /**
  * Strips accents and diacritics, converts to lowercase, and normalizes spaces.
@@ -15,6 +16,7 @@ export const normalizeSearchText = (str: string): string => {
   return str
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/(\d),(\d)/g, '$1.$2')
     .toLowerCase()
     .trim();
 };
@@ -40,7 +42,7 @@ export const extractSearchTokens = (query: string): string[] => {
   const tokens = norm
     .split(/[\s,/_\\-]+/)
     .map((t) => t.trim())
-    .filter((t) => t.length > 0);
+    .filter((t) => t.length > 0 && t !== 'xxx' && t !== 'xx' && t !== 'x');
 
   return tokens;
 };
@@ -48,19 +50,34 @@ export const extractSearchTokens = (query: string): string[] => {
 /**
  * Contextual match for a single text value (e.g. inside ExcelColumnFilter).
  * Returns true if all tokens of the search query are represented in the target text.
- * Also handles compact dimension comparisons (e.g. searching "205 55" matches "205/55R16").
+ * Strictly separates different tire profiles (e.g. 50 vs 55).
  */
 export const contextualTextMatch = (target: string, query: string): boolean => {
   if (!query || !query.trim()) return true;
   if (!target && target !== '0') return false;
 
+  const parsedQ = parseTireDimension(query);
+  const parsedTarget = parseTireDimension(target);
+
+  // If query is dimension-structured, strictly match components
+  if (parsedQ.profile) {
+    if (parsedQ.width && parsedTarget.width && parsedTarget.width !== parsedQ.width) {
+      return false;
+    }
+    if (parsedTarget.profile && parsedTarget.profile !== parsedQ.profile) {
+      return false;
+    }
+    if (parsedQ.rim && parsedTarget.rim && parsedTarget.rim !== parsedQ.rim) {
+      return false;
+    }
+  }
+
   const normTarget = normalizeSearchText(target);
   const compactTarget = compactSearchText(target);
   const normQuery = normalizeSearchText(query);
-  const compactQuery = compactSearchText(query);
 
   // Quick direct substring check
-  if (normTarget.includes(normQuery) || compactTarget.includes(compactQuery)) {
+  if (normTarget.includes(normQuery)) {
     return true;
   }
 
@@ -69,18 +86,22 @@ export const contextualTextMatch = (target: string, query: string): boolean => {
   if (tokens.length === 0) return true;
 
   return tokens.every((token) => {
+    // 2-digit number (aspect ratio / rim): must match discrete profile or rim
+    if (/^\d{2}$/.test(token)) {
+      if (parsedTarget.profile === token || parsedTarget.rim === token) return true;
+      if (normTarget.includes(`r${token}`) || normTarget.includes(`/${token}`)) return true;
+      return false;
+    }
+
     // Direct token in normalized target
     if (normTarget.includes(token)) return true;
 
-    // Compact token in compact target (e.g. "r16" in "20555r16")
+    // Compact token in compact target (only for tokens >= 4 characters to prevent fake boundaries like 205 + 50 = 55)
     const compactToken = compactSearchText(token);
-    if (compactToken && compactTarget.includes(compactToken)) return true;
+    if (compactToken && compactToken.length >= 4 && compactTarget.includes(compactToken)) return true;
 
-    // Handle "r" prefix/suffix variations (e.g. "16" matching "r16" or "r16" matching "16")
-    if (/^\d{2}$/.test(token) && normTarget.includes(`r${token}`)) {
-      return true;
-    }
-    if (/^r\d{2}$/.test(token) && normTarget.includes(token.slice(1))) {
+    // Handle "r" prefix variations
+    if (/^r\d{2}$/.test(token) && parsedTarget.rim === token.slice(1)) {
       return true;
     }
 
@@ -90,67 +111,94 @@ export const contextualTextMatch = (target: string, query: string): boolean => {
 
 /**
  * Contextual match for a Tire object against a multi-term global search query.
- * Matches across marca, modelo, dimensiones, rodado, categoria, indice, codigo, precios.
- * Allows searching by:
- * - "205 55 16"
- * - "fate 205"
- * - "pirelli 16"
- * - "scorpion 265"
- * - "camion 295"
- * - "175/70"
- * Every query token must match at least one attribute of the tire.
+ * Strictly distinguishes different tire profiles (e.g. xxx/50/xx vs xxx/55/xx).
  */
 export const contextualTireMatch = (tire: Tire, query: string): boolean => {
   if (!query || !query.trim()) return true;
 
+  const trimmedQuery = query.trim();
+  const parsedQ = parseTireDimension(trimmedQuery);
+  const parsedTire = parseTireDimension(tire.dimensiones);
+
+  // 1. STRICT DIMENSION COMPONENT MATCHING
+  // If query specifies width + profile (e.g. "205/50", "205 50", "205/50/17")
+  if (parsedQ.width && parsedQ.profile) {
+    if (parsedTire.width !== parsedQ.width) return false;
+    if (parsedTire.profile !== parsedQ.profile) return false; // 50 will NEVER match 55!
+    if (parsedQ.rim && parsedTire.rim !== parsedQ.rim) return false;
+  } else if (parsedQ.profile && !parsedQ.width) {
+    // If query specifies profile only (e.g. "xxx/50/xx", "/50/", "/50", "/55")
+    if (parsedTire.profile !== parsedQ.profile) return false; // 50 will NEVER match 55!
+    if (parsedQ.rim && parsedTire.rim !== parsedQ.rim) return false;
+  }
+
   const tokens = extractSearchTokens(query);
   if (tokens.length === 0) return true;
 
-  // Build searchable target string and compact representations
+  // Build searchable target string of DESCRIPTIVE attributes (excluding prices to avoid 50 matching 295000)
   const marca = normalizeSearchText(tire.marca);
   const modelo = normalizeSearchText(tire.modelo);
   const dimensiones = normalizeSearchText(tire.dimensiones);
   const compactDim = compactSearchText(tire.dimensiones);
   const rodado = normalizeSearchText(tire.rodado);
   const categoria = normalizeSearchText(tire.categoria);
+  const segmento = normalizeSearchText(tire.segmento || '');
   const indice = normalizeSearchText(tire.indice || '');
   const codigo = normalizeSearchText(tire.codigo || '');
-  const precio = String(tire.precioContado);
-  const cuota4 = String(tire.precioCuota4);
-  const cuota20 = String(tire.precioCuota20);
-  const total4 = String(tire.precioCuota4 * 4);
-  const total20 = String(tire.precioCuota20 * 20);
+  const tecno = normalizeSearchText(tire.extendedPrices?.tecno || '');
+  const traccion = normalizeSearchText(tire.extendedPrices?.traccion || '');
+  const origen = normalizeSearchText(tire.origen || '');
 
-  // Combined text representations for full contextual evaluation
-  const combined = `${marca} ${modelo} ${dimensiones} ${rodado} ${categoria} ${indice} ${codigo} ${precio} ${cuota4} ${cuota20} ${total4} ${total20}`;
-  const compactCombined = `${compactSearchText(marca)}${compactSearchText(modelo)}${compactDim}${rodado}`;
+  const descriptive = `${marca} ${modelo} ${dimensiones} ${rodado} ${categoria} ${segmento} ${indice} ${codigo} ${tecno} ${traccion} ${origen}`;
+  const compactDescriptive = `${compactSearchText(marca)}${compactSearchText(modelo)}${compactDim}${rodado}`;
 
   const compactQuery = compactSearchText(query);
-  if (compactQuery.length >= 3 && compactCombined.includes(compactQuery)) {
+  // Full compact query match ONLY if long enough (>= 6 chars, e.g. "2055516", "pirellip7")
+  if (compactQuery.length >= 6 && compactDescriptive.includes(compactQuery)) {
     return true;
   }
 
   // Every token must match somewhere in this tire's data
   return tokens.every((token) => {
-    // Direct match in combined string
-    if (combined.includes(token)) return true;
+    // 2-digit number (e.g. 50, 55, 60, 15, 16, 17):
+    // MUST match discrete profile or rim, NEVER arbitrary substrings in compact or prices
+    if (/^\d{2}$/.test(token)) {
+      if (parsedTire.profile === token) return true;
+      if (parsedTire.rim === token || rodado === token || rodado === `r${token}`) return true;
+      return false;
+    }
 
-    // Compact token match in dimension (e.g. token "20555" in compactDim "20555r16")
+    // 3-digit number (e.g. 175, 195, 205, 225): must match width or code
+    if (/^\d{3}$/.test(token)) {
+      if (parsedTire.width === token) return true;
+      if (codigo.includes(token)) return true;
+      return false;
+    }
+
+    // Direct match in descriptive text
+    if (descriptive.includes(token)) return true;
+
+    // Compact token match in dimension (only for tokens >= 4 characters to prevent boundary bleed)
     const compactToken = compactSearchText(token);
-    if (compactToken && (compactDim.includes(compactToken) || compactCombined.includes(compactToken))) {
+    if (compactToken && compactToken.length >= 4 && compactDim.includes(compactToken)) {
       return true;
     }
 
-    // "16" matching "R16" or rodado
-    if (/^\d{2}$/.test(token)) {
-      if (rodado === token || rodado === `r${token}` || dimensiones.includes(`r${token}`)) {
+    // R-prefixed rim (e.g. "R16", "R17")
+    if (/^r\d{2}$/.test(token)) {
+      const num = token.slice(1);
+      if (parsedTire.rim === num || rodado === num || rodado === token) {
         return true;
       }
     }
-    // "r16" matching rodado "16"
-    if (/^r\d{2}$/.test(token)) {
-      const num = token.slice(1);
-      if (rodado === num || rodado === token || dimensiones.includes(token)) {
+
+    // Exact price match only if token explicitly indicates currency or large number (>= 10000)
+    if (/^\d{5,}$/.test(token)) {
+      if (
+        String(tire.precioContado) === token ||
+        String(tire.precioCuota4) === token ||
+        String(tire.precioCuota20) === token
+      ) {
         return true;
       }
     }

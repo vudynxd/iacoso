@@ -1,5 +1,3 @@
-import { Tire } from '../types';
-
 /**
  * Distributes an array of items across multiple chunks equitably,
  * ensuring no chunk exceeds maxPerChunk.

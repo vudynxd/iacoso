@@ -1,0 +1,24 @@
+[package]
+name = "cotta-neumaticos"
+version = "1.0.0"
+description = "COTTA Neumáticos - Sistema de Gestión de Stock, Catálogo y Presupuestos"
+authors = ["COTTA Neumáticos"]
+license = ""
+repository = ""
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2.0", features = [] }
+
+[dependencies]
+tauri = { version = "2.0", features = [] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Performance & Low-Memory Optimizations for Windows 11 & Ryzen 5 5600GT (8GB RAM)
+[profile.release]
+panic = "abort"      # Strip unwind info to reduce binary size and memory
+codegen-units = 1    # Maximizes compiler optimizations
+opt-level = 3        # Maximum speed for Ryzen 5 5600GT Zen 3 architecture
+lto = true           # Link Time Optimization for ultra-lightweight RAM footprint (<50MB)
+strip = true         # Strip debug symbols for smallest executable size

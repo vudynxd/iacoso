@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /catalogs/{document} {
+      allow read, write: if true;
+    }
+    match /catalog_chunks/{document} {
+      allow read, write: if true;
+    }
+    match /catalog_history/{document} {
+      allow read, write: if true;
+    }
+    match /catalog_history_chunks/{document} {
+      allow read, write: if true;
+    }
+    match /admin_config/{document} {
+      allow read, write: if true;
+    }
+    match /sales/{document} {
+      allow read, write: if true;
+    }
+    match /test/connection {
+      allow read: if true;
+    }
+  }
+}
+

@@ -1,0 +1,32 @@
+{
+  "id": "/",
+  "name": "COTTA Neumáticos - Sistema de Gestión",
+  "short_name": "COTTA Neum",
+  "description": "Catálogo de stock, presupuestos en cuotas y flyers para WhatsApp. Sucursales Santa Rosa L.P. y América Bs.As.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#18181b",
+  "theme_color": "#facc15",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
